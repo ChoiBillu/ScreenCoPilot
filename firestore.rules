@@ -1,0 +1,9 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /agent_logs/{docId} {
+      allow read: if true;
+      allow write: if false; // Only Firebase Admin SDK (Cloud Function) writes logs
+    }
+  }
+}

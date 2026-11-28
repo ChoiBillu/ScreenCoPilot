@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>ScreenCo-Pilot — Google Workspace AI Agent</title>
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" type="image/png" href="/icon-192.png" />
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #131c31;
+      --surface-2: #1e293b;
+      --border: #2c3a52;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --g-blue: #4285f4;
+      --g-green: #34a853;
+      --g-yellow: #fbbc05;
+      --g-red: #ea4335;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top right, #172554 0%, var(--bg) 55%);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 16px;
+      display: flex;
+      justify-content: center;
+    }
+    .app-shell {
+      width: 100%;
+      max-width: 960px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .header {
+      background: rgba(19, 28, 49, 0.9);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .logo-ring {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: conic-gradient(var(--g-blue) 0 90deg, var(--g-green) 90deg 180deg, var(--g-yellow) 180deg 270deg, var(--g-red) 270deg 360deg);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+    .logo-ring::after {
+      content: "";
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: var(--bg);
+    }
+    .brand h1 { font-size: 1.15rem; font-weight: 700; letter-spacing: -0.01em; }
+    .brand p { font-size: 0.78rem; color: var(--muted); }
+    .header-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .pill {
+      font-size: 0.74rem;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--g-red); }
+    .dot.live { background: var(--g-green); box-shadow: 0 0 8px var(--g-green); }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+    @media (max-width: 780px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: rgba(19, 28, 49, 0.92);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .card-title {
+      font-size: 0.85rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .video-box {
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      background: #060a14;
+      border: 1px dashed var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      display: grid;
+      place-items: center;
+      position: relative;
+    }
+    video {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: none;
+    }
+    .video-placeholder {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.86rem;
+      padding: 16px;
+      line-height: 1.5;
+    }
+    textarea {
+      width: 100%;
+      min-height: 98px;
+      background: #0a1020;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      color: var(--text);
+      font-size: 0.92rem;
+      line-height: 1.45;
+      resize: vertical;
+      outline: none;
+    }
+    textarea:focus { border-color: var(--g-blue); }
+
+    .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+    button {
+      border: none;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+      color: #fff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      transition: transform 0.12s ease, opacity 0.15s ease;
+    }
+    button:active { transform: scale(0.97); }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-blue { background: var(--g-blue); }
+    .btn-green { background: var(--g-green); flex: 1; }
+    .btn-red { background: var(--g-red); }
+    .btn-ghost { background: var(--surface-2); border: 1px solid var(--border); color: var(--text); }
+    .btn-mic.listening {
+      background: var(--g-red);
+      animation: pulse 1.1s infinite;
+    }
+    @keyframes pulse {
+      0% { box-shadow: 0 0 0 0 rgba(234, 67, 53, 0.7); }
+      70% { box-shadow: 0 0 0 12px rgba(234, 67, 53, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(234, 67, 53, 0); }
+    }
+
+    .log-feed {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 390px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+    .log-item {
+      background: #0b1224;
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--g-blue);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 0.84rem;
+      line-height: 1.45;
+    }
+    .log-item.success { border-left-color: var(--g-green); }
+    .log-item.error { border-left-color: var(--g-red); }
+    .log-item.warn { border-left-color: var(--g-yellow); }
+    .log-meta {
+      font-size: 0.72rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+      display: flex;
+      justify-content: space-between;
+    }
+    .summary-box {
+      background: rgba(52, 168, 83, 0.12);
+      border: 1px solid rgba(52, 168, 83, 0.45);
+      border-radius: 12px;
+      padding: 12px;
+      font-size: 0.88rem;
+      line-height: 1.5;
+      white-space: pre-wrap;
+      display: none;
+    }
+    #installBtn { display: none; }
+    canvas { display: none; }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="header">
+      <div class="brand">
+        <div class="logo-ring"></div>
+        <div>
+          <h1>ScreenCo-Pilot</h1>
+          <p>Pure Google Workspace AI Agent &bull; Gemini Flash Multimodal + Firebase</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <span class="pill"><span id="screenDot" class="dot"></span><span id="screenStatus">Screen Off</span></span>
+        <button id="installBtn" class="btn-ghost" title="Install as Floating PWA Window">Install App</button>
+      </div>
+    </header>
+
+    <main class="grid">
+      <!-- Left Column: Live Screen Vision + Voice Command -->
+      <section class="card">
+        <div class="card-title">
+          <span>1. Live Screen Vision</span>
+          <span id="resLabel" style="font-weight:400; font-size:0.75rem;">No feed</span>
+        </div>
+
+        <div class="video-box">
+          <video id="screenVideo" autoplay muted playsinline></video>
+          <div id="videoPlaceholder" class="video-placeholder">
+            Click <strong>Share Screen</strong> and pick the browser tab or window showing your Google Sheet / payment table.
+          </div>
+        </div>
+        <canvas id="captureCanvas"></canvas>
+
+        <div class="btn-row">
+          <button id="shareBtn" class="btn-blue">Share Screen</button>
+          <button id="stopShareBtn" class="btn-ghost" disabled>Stop</button>
+          <button id="demoPromptBtn" class="btn-ghost">Load Demo Prompt</button>
+        </div>
+
+        <div class="card-title" style="margin-top:4px;">
+          <span>2. Voice or Text Command</span>
+          <span id="micStatus" style="font-weight:400; font-size:0.75rem;">Ready</span>
+        </div>
+
+        <textarea id="commandInput" placeholder="Speak or type your command... e.g. Scan this screen, find everyone whose payment is pending, draft polite warning emails in Gmail, log them in our Google Sheet, and schedule a follow-up reminder on Google Calendar for tomorrow at 10 AM."></textarea>
+
+        <div class="btn-row">
+          <button id="micBtn" class="btn-ghost btn-mic">Speak Command</button>
+          <button id="runBtn" class="btn-green">Execute Agent</button>
+        </div>
+      </section>
+
+      <!-- Right Column: Live Autonomous Agent Execution HUD -->
+      <section class="card">
+        <div class="card-title">
+          <span>3. Autonomous Action Log</span>
+          <button id="clearLogBtn" class="btn-ghost" style="padding:4px 10px; font-size:0.74rem;">Clear</button>
+        </div>
+
+        <div id="summaryBox" class="summary-box"></div>
+
+        <div id="logFeed" class="log-feed">
+          <div class="log-item">
+            <div class="log-meta"><span>SYSTEM</span><span>Ready</span></div>
+            Share your screen, speak a command, and ScreenCo-Pilot will autonomously trigger <strong>Gmail</strong>, <strong>Google Sheets</strong>, and <strong>Google Calendar</strong> via Gemini Flash Multimodal.
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const screenVideo = document.getElementById("screenVideo");
+    const videoPlaceholder = document.getElementById("videoPlaceholder");
+    const captureCanvas = document.getElementById("captureCanvas");
+    const shareBtn = document.getElementById("shareBtn");
+    const stopShareBtn = document.getElementById("stopShareBtn");
+    const demoPromptBtn = document.getElementById("demoPromptBtn");
+    const micBtn = document.getElementById("micBtn");
+    const runBtn = document.getElementById("runBtn");
+    const clearLogBtn = document.getElementById("clearLogBtn");
+    const commandInput = document.getElementById("commandInput");
+    const logFeed = document.getElementById("logFeed");
+    const summaryBox = document.getElementById("summaryBox");
+    const screenDot = document.getElementById("screenDot");
+    const screenStatus = document.getElementById("screenStatus");
+    const resLabel = document.getElementById("resLabel");
+    const micStatus = document.getElementById("micStatus");
+    const installBtn = document.getElementById("installBtn");
+
+    let mediaStream = null;
+    let mediaRecorder = null;
+    let audioChunks = [];
+    let micStream = null;
+    let isListening = false;
+    let deferredInstallPrompt = null;
+
+    const DEMO_COMMAND =
+      "Scan this screen, find everyone whose payment is pending, draft polite warning emails in Gmail, log them in our Google Sheet, and schedule a follow-up reminder on Google Calendar for tomorrow at 10 AM.";
+
+    function addLog(tag, htmlMessage, level) {
+      const item = document.createElement("div");
+      item.className = "log-item " + (level || "");
+      const time = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+      item.innerHTML =
+        '<div class="log-meta"><span>' + tag + "</span><span>" + time + "</span></div>" +
+        "<div>" + htmlMessage + "</div>";
+      logFeed.prepend(item);
+    }
+
+    async function startScreenShare() {
+      try {
+        mediaStream = await navigator.mediaDevices.getDisplayMedia({ video: { cursor: "always" }, audio: false });
+        screenVideo.srcObject = mediaStream;
+        screenVideo.style.display = "block";
+        videoPlaceholder.style.display = "none";
+        screenDot.classList.add("live");
+        screenStatus.textContent = "Screen Live";
+        stopShareBtn.disabled = false;
+        mediaStream.getVideoTracks()[0].addEventListener("ended", stopScreenShare);
+        screenVideo.onloadedmetadata = () => {
+          resLabel.textContent = screenVideo.videoWidth + "x" + screenVideo.videoHeight;
+        };
+        addLog("VISION", "Live screen stream connected.", "success");
+      } catch (err) {
+        addLog("VISION", "Screen share cancelled or blocked: " + err.message, "warn");
+      }
+    }
+
+    function stopScreenShare() {
+      if (mediaStream) {
+        mediaStream.getTracks().forEach((t) => t.stop());
+        mediaStream = null;
+      }
+      screenVideo.srcObject = null;
+      screenVideo.style.display = "none";
+      videoPlaceholder.style.display = "block";
+      screenDot.classList.remove("live");
+      screenStatus.textContent = "Screen Off";
+      resLabel.textContent = "No feed";
+      stopShareBtn.disabled = true;
+    }
+
+    function captureFrameBase64() {
+      if (!mediaStream || !screenVideo.videoWidth) return null;
+      const maxWidth = 1280;
+      const scale = Math.min(1, maxWidth / screenVideo.videoWidth);
+      captureCanvas.width = Math.round(screenVideo.videoWidth * scale);
+      captureCanvas.height = Math.round(screenVideo.videoHeight * scale);
+      const ctx = captureCanvas.getContext("2d");
+      ctx.drawImage(screenVideo, 0, 0, captureCanvas.width, captureCanvas.height);
+      return captureCanvas.toDataURL("image/jpeg", 0.78);
+    }
+
+    // Native Browser Audio Recording -> Sent directly to Gemini Multimodal Audio (works in Opera, Chrome & Edge!)
+    async function toggleVoiceInput() {
+      if (isListening && mediaRecorder) {
+        mediaRecorder.stop();
+        return;
+      }
+
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        addLog("VOICE", "Microphone API unavailable. Ensure you are on localhost or HTTPS.", "error");
+        return;
+      }
+
+      try {
+        micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        audioChunks = [];
+        const preferredType = MediaRecorder.isTypeSupported("audio/webm")
+          ? "audio/webm"
+          : (MediaRecorder.isTypeSupported("audio/mp4") ? "audio/mp4" : "");
+        mediaRecorder = preferredType ? new MediaRecorder(micStream, { mimeType: preferredType }) : new MediaRecorder(micStream);
+
+        mediaRecorder.ondataavailable = (e) => {
+          if (e.data && e.data.size > 0) audioChunks.push(e.data);
+        };
+
+        mediaRecorder.onstop = () => {
+          isListening = false;
+          micBtn.classList.remove("listening");
+          micBtn.textContent = "Speak Command";
+          micStatus.textContent = "Processing voice...";
+          if (micStream) {
+            micStream.getTracks().forEach((t) => t.stop());
+            micStream = null;
+          }
+          const mimeType = mediaRecorder.mimeType || "audio/webm";
+          const blob = new Blob(audioChunks, { type: mimeType });
+          const reader = new FileReader();
+          reader.onloadend = () => {
+            micStatus.textContent = "Ready";
+            addLog("VOICE", "Captured voice audio (" + Math.round(blob.size / 1024) + " KB). Sending directly to Gemini Multimodal...", "success");
+            executeAgent({ audioBase64: reader.result, audioMimeType: mimeType });
+          };
+          reader.readAsDataURL(blob);
+        };
+
+        mediaRecorder.start();
+        isListening = true;
+        micBtn.classList.add("listening");
+        micBtn.textContent = "Stop & Send Voice";
+        micStatus.textContent = "Recording...";
+        addLog("VOICE", "Microphone live! Speak your command clearly, then click <strong>Stop & Send Voice</strong>.", "");
+      } catch (err) {
+        addLog("VOICE", "Microphone access denied or unavailable: " + err.message, "error");
+      }
+    }
+
+    async function executeAgent(voicePayload) {
+      const hasVoice = Boolean(voicePayload && voicePayload.audioBase64);
+      const command = hasVoice ? "" : commandInput.value.trim();
+
+      if (!command && !hasVoice) {
+        addLog("INPUT", "Please speak a voice command or type text first.", "warn");
+        return;
+      }
+
+      runBtn.disabled = true;
+      runBtn.textContent = "Agent Running...";
+      summaryBox.style.display = "none";
+
+      const imageBase64 = captureFrameBase64();
+      if (imageBase64) {
+        addLog("SNAPSHOT", "Captured live screen (" + Math.round(imageBase64.length / 1024) + " KB JPEG). Sending to Gemini Multimodal...", "");
+      } else {
+        addLog("SNAPSHOT", "No active screen share. Sending command without screenshot...", "warn");
+      }
+
+      try {
+        const res = await fetch("/api/agent/execute", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            command,
+            imageBase64,
+            audioBase64: hasVoice ? voicePayload.audioBase64 : null,
+            audioMimeType: hasVoice ? voicePayload.audioMimeType : null
+          })
+        });
+
+        const data = await res.json();
+        if (!res.ok || !data.success) {
+          throw new Error(data.error || "Request failed with status " + res.status);
+        }
+
+        if (Array.isArray(data.actions) && data.actions.length > 0) {
+          data.actions.forEach((act) => {
+            const ok = act.result && act.result.success;
+            const icon =
+              act.tool === "draft_gmail" ? "GMAIL DRAFT" :
+              act.tool === "append_sheet_row" ? "GOOGLE SHEETS" :
+              act.tool === "create_calendar_event" ? "GOOGLE CALENDAR" : act.tool;
+            const detail = ok
+              ? (act.result.message || JSON.stringify(act.args))
+              : ("Failed: " + (act.result && act.result.error ? act.result.error : "Unknown error"));
+            addLog(icon, detail, ok ? "success" : "error");
+          });
+        } else {
+          addLog("AGENT", "Gemini responded without triggering Workspace tools.", "warn");
+        }
+
+        summaryBox.textContent = "Gemini (" + (data.model || "Flash") + " • " + (data.durationMs / 1000).toFixed(1) + "s):\n" + data.summary;
+        summaryBox.style.display = "block";
+      } catch (err) {
+        addLog("ERROR", err.message, "error");
+      } finally {
+        runBtn.disabled = false;
+        runBtn.textContent = "Execute Agent";
+      }
+    }
+
+    shareBtn.addEventListener("click", startScreenShare);
+    stopShareBtn.addEventListener("click", stopScreenShare);
+    demoPromptBtn.addEventListener("click", () => {
+      commandInput.value = DEMO_COMMAND;
+      addLog("DEMO", "Loaded primary hackathon demo prompt.", "");
+    });
+    micBtn.addEventListener("click", toggleVoiceInput);
+    runBtn.addEventListener("click", executeAgent);
+    clearLogBtn.addEventListener("click", () => {
+      logFeed.innerHTML = "";
+      summaryBox.style.display = "none";
+    });
+
+    // 4. PWA Service Worker & Standalone Floating Window Install Prompt
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("/sw.js").catch(() => {});
+      });
+    }
+
+    window.addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      installBtn.style.display = "inline-flex";
+    });
+
+    installBtn.addEventListener("click", async () => {
+      if (!deferredInstallPrompt) return;
+      deferredInstallPrompt.prompt();
+      await deferredInstallPrompt.userChoice;
+      deferredInstallPrompt = null;
+      installBtn.style.display = "none";
+    });
+  </script>
+</body>
+</html>
